@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Paper Maker — Created by Qutab Sher</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter (UI) & Merriweather (Academic Paper Preview) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Merriweather', 'Georgia', 'Times New Roman', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* A4 Paper Simulation Styling */
+    .a4-paper {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+      margin: 0 auto;
+      padding: 15mm 17mm;
+      box-sizing: border-box;
+      position: relative;
+      font-family: 'Times New Roman', 'Merriweather', Georgia, serif;
+      transition: all 0.2s ease;
+    }
+
+    /* Print Spacing Density Presets */
+    .a4-paper.density-compact {
+      padding: 10mm 12mm;
+      font-size: 9.8pt;
+      line-height: 1.3;
+    }
+    .a4-paper.density-normal {
+      padding: 15mm 17mm;
+      font-size: 11pt;
+      line-height: 1.45;
+    }
+    .a4-paper.density-spacious {
+      padding: 19mm 20mm;
+      font-size: 12pt;
+      line-height: 1.65;
+    }
+
+    .preview-scale-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 1280px) {
+      .a4-paper {
+        width: 100%;
+        min-height: auto;
+        padding: 1.25rem;
+      }
+    }
+
+    /* Toast Notification Animation */
+    @keyframes slideUp {
+      from { transform: translateY(1rem); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-animate {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+
+    /* Clean Print Media Styles — ONLY prints the A4 paper with exact colors */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+      * {
+        print-color-adjust: exact !important;
+        -webkit-print-color-adjust: exact !important;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #preview-pane {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+      }
+      .a4-paper {
+        width: 100% !important;
+        min-height: auto !important;
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 4mm 6mm !important;
+      }
+      .page-break {
+        page-break-before: always;
+        break-before: page;
+        margin-top: 0 !important;
+      }
+      .question-item {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col font-sans">
+
+  <!-- Top Application Header -->
+  <header class="no-print bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300 shadow-inner">
+          <i class="fa-solid fa-file-signature text-lg"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Smart Paper Maker</h1>
+          <p class="text-xs text-indigo-200 font-medium">Created by <span class="text-white font-semibold">Qutab Sher</span></p>
+        </div>
+      </div>
+
+      <!-- Quick Action Toolbar -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button type="button" onclick="openSampleModal()" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Load a sample question paper">
+          <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
+          <span class="hidden sm:inline">Sample Paper</span>
+        </button>
+
+        <button type="button" onclick="saveDraft()" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Save draft to browser storage">
+          <i class="fa-solid fa-floppy-disk text-emerald-400"></i>
+          <span class="hidden md:inline">Save</span>
+        </button>
+
+        <button type="button" onclick="loadDraft()" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Load saved draft">
+          <i class="fa-solid fa-folder-open text-sky-400"></i>
+          <span class="hidden md:inline">Load</span>
+        </button>
+
+        <button type="button" onclick="openShareModal()" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5" title="Generate a shareable link for this paper">
+          <i class="fa-solid fa-share-nodes"></i>
+          <span class="hidden sm:inline">Share Paper Link</span>
+        </button>
+
+        <button type="button" onclick="openPaymentModal()" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5" title="View Plans & Payment Details">
+          <i class="fa-solid fa-wallet"></i>
+          <span class="hidden sm:inline">Plans & Payment</span>
+        </button>
+
+        <button type="button" onclick="openAdminModal('password')" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5" title="Owner Settings: Password & Payment Details">
+          <i id="admin-toolbar-icon" class="fa-solid fa-shield-halved"></i>
+          <span class="hidden sm:inline">Admin</span>
+        </button>
+
+        <button type="button" onclick="confirmClearAll()" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/60 border border-slate-700 hover:border-rose-600/50 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Clear all questions">
+          <i class="fa-solid fa-trash-can text-rose-400"></i>
+        </button>
+
+        <button type="button" onclick="window.print()" class="px-3 sm:px-3.5 py-1.5 rounded-lg bg-white hover:bg-indigo-50 text-slate-900 text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5" title="Print or Save as A4 PDF">
+          <i class="fa-solid fa-print text-indigo-700"></i>
+          <span>Print PDF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Tab Switcher -->
+    <div class="lg:hidden flex border-t border-slate-800 bg-slate-900/80">
+      <button type="button" id="tab-editor-btn" onclick="switchMobileTab('editor')" class="flex-1 py-2.5 text-sm font-semibold text-indigo-300 border-b-2 border-indigo-400 flex items-center justify-center gap-2">
+        <i class="fa-solid fa-sliders"></i> Editor & Builder
+      </button>
+      <button type="button" id="tab-preview-btn" onclick="switchMobileTab('preview')" class="flex-1 py-2.5 text-sm font-medium text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-2">
+        <i class="fa-solid fa-eye"></i> Live A4 Preview
+      </button>
+    </div>
+  </header>
+
+  <!-- Subtle Banner shown when a paper is loaded from a share link -->
+  <div id="shared-paper-banner" class="no-print hidden bg-emerald-50 border-b border-emerald-200 text-emerald-800 px-4 py-2 text-xs sm:text-sm flex items-center justify-center gap-2.5">
+    <i class="fa-solid fa-circle-check text-emerald-600"></i>
+    <span class="font-medium">Loaded shared paper — you can edit, print, or re-share it freely.</span>
+    <button type="button" onclick="dismissSharedBanner()" class="ml-2 text-emerald-700 hover:text-emerald-950 text-xs font-semibold underline">Dismiss</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col lg:flex-row max-w-[1600px] w-full mx-auto">
+
+    <!-- LEFT PANE: Configuration & Question Builder -->
+    <section id="editor-pane" class="no-print w-full lg:w-[46%] xl:w-[42%] bg-slate-50 border-r border-slate-200 lg:h-[calc(100vh-68px)] lg:overflow-y-auto p-4 sm:p-5 space-y-5">
+
+      <!-- Card 1: Paper Header & Theme Configuration -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <button type="button" onclick="toggleAccordion('header-config-body', 'header-config-chevron')" class="w-full px-5 py-3.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between text-left hover:bg-slate-100/70 transition">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">
+              <i class="fa-solid fa-building-columns"></i>
+            </span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">Paper Header, Logo & Color Theme</h2>
+              <p class="text-[11px] text-slate-500">Institution details, emblem, title page color & spacing</p>
+            </div>
+          </div>
+          <i id="header-config-chevron" class="fa-solid fa-chevron-up text-slate-400 text-xs transition-transform"></i>
+        </button>
+
+        <div id="header-config-body" class="p-4 sm:p-5 space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Institution / School / College Name</label>
+            <input type="text" id="cfg-institution" oninput="renderPaper()" value="Govt. Associate College for Women, Noorpur Thal" placeholder="e.g., Govt. Associate College for Women, Noorpur Thal" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Department / Board</label>
+            <input type="text" id="cfg-department" oninput="renderPaper()" value="Higher Education Department, Punjab" placeholder="e.g., Higher Education Department, Punjab" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Exam Title</label>
+              <input type="text" id="cfg-exam" oninput="renderPaper()" value="Mid Term Examination 2027" placeholder="e.g., Annual Examination 2027" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Class / Program</label>
+              <input type="text" id="cfg-class" oninput="renderPaper()" value="Class 10 (Science)" placeholder="e.g., BS / FSc / Class 10" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Subject</label>
+              <input type="text" id="cfg-subject" list="subject-suggestions" oninput="renderPaper()" value="Computer Science" placeholder="e.g., Computer Science" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+              <datalist id="subject-suggestions">
+                <option value="Computer Science">
+                <option value="Chemistry">
+                <option value="Physics">
+                <option value="Mathematics">
+                <option value="General Science">
+                <option value="English">
+                <option value="Biology">
+              </datalist>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Time Allowed</label>
+              <input type="text" id="cfg-time" oninput="renderPaper()" value="2 Hours 30 Minutes" placeholder="e.g., 2 Hours 30 Minutes" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold text-slate-600">Total Marks</label>
+                <label class="inline-flex items-center gap-1 text-[11px] text-indigo-600 cursor-pointer font-medium">
+                  <input type="checkbox" id="cfg-auto-marks" checked onchange="toggleAutoMarks()" class="rounded text-indigo-600">
+                  Auto-calc
+                </label>
+              </div>
+              <input type="number" id="cfg-marks" oninput="renderPaper()" value="0" min="0" disabled class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-slate-100 text-slate-700 font-semibold focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Date (Optional)</label>
+              <input type="text" id="cfg-date" oninput="renderPaper()" value="15 January 2027" placeholder="Leave blank to hide" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+          </div>
+
+          <!-- Title Page / Header Color Theme Selector -->
+          <div class="pt-3 border-t border-slate-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-slate-600">Title Page / Header Color</label>
+              <div class="flex items-center gap-1.5">
+                <input type="color" id="cfg-theme-color" value="#1e3a8a" oninput="setThemeColor(this.value, true)" class="w-6 h-6 rounded border border-slate-300 cursor-pointer p-0 bg-transparent" title="Custom color picker">
+                <span id="theme-color-hex" class="text-[11px] font-mono text-slate-500 uppercase">#1e3a8a</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="setThemeColor('#1e3a8a')" title="Higher Ed Royal Blue" data-color="#1e3a8a" class="color-swatch w-7 h-7 rounded-full border-2 border-white ring-2 ring-indigo-500 shadow-sm transition hover:scale-110" style="background:#1e3a8a"></button>
+              <button type="button" onclick="setThemeColor('#065f46')" title="Emerald Green" data-color="#065f46" class="color-swatch w-7 h-7 rounded-full border-2 border-white ring-1 ring-slate-300 shadow-sm transition hover:scale-110" style="background:#065f46"></button>
+              <button type="button" onclick="setThemeColor('#7f1d1d')" title="Academic Maroon" data-color="#7f1d1d" class="color-swatch w-7 h-7 rounded-full border-2 border-white ring-1 ring-slate-300 shadow-sm transition hover:scale-110" style="background:#7f1d1d"></button>
+              <button type="button" onclick="setThemeColor('#334155')" title="Classic Slate" data-color="#334155" class="color-swatch w-7 h-7 rounded-full border-2 border-white ring-1 ring-slate-300 shadow-sm transition hover:scale-110" style="background:#334155"></button>
+              <button type="button" onclick="setThemeColor('#0f172a')" title="Deep Navy" data-color="#0f172a" class="color-swatch w-7 h-7 rounded-full border-2 border-white ring-1 ring-slate-300 shadow-sm transition hover:scale-110" style="background:#0f172a"></button>
+            </div>
+          </div>
+
+          <!-- Header Toggles & Higher Education Logo Controls -->
+          <div class="pt-3 border-t border-slate-100 space-y-2.5">
+            <div class="flex flex-wrap gap-x-5 gap-y-2">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" id="cfg-show-student-fields" checked onchange="renderPaper()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                Show Name, Roll No. & Section row
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" id="cfg-show-crest" checked onchange="renderPaper()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                Show Higher Education Logo
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" id="cfg-show-answer-key" onchange="renderPaper()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                Include Answer Key page
+              </label>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <label class="text-xs font-medium text-slate-600">Institution Logo:</label>
+              <div class="flex items-center gap-2">
+                <label class="px-2.5 py-1 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg cursor-pointer transition border border-indigo-200">
+                  <i class="fa-solid fa-upload mr-1"></i> Upload Logo
+                  <input type="file" id="cfg-logo-upload" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
+                </label>
+                <button type="button" id="remove-logo-btn" onclick="removeCustomLogo()" class="hidden px-2.5 py-1 text-xs text-rose-600 hover:bg-rose-50 rounded-lg transition border border-rose-200 font-medium">Reset to Default Logo</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Paper Spacing / Density -->
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-600">Print Spacing:</span>
+            <div class="inline-flex rounded-lg bg-slate-100 p-1 gap-1">
+              <button type="button" onclick="setDensity('compact')" data-density="compact" class="density-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900">Compact</button>
+              <button type="button" onclick="setDensity('normal')" data-density="normal" class="density-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-indigo-700 shadow-sm">Normal</button>
+              <button type="button" onclick="setDensity('spacious')" data-density="spacious" class="density-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900">Spacious</button>
+            </div>
+          </div>
+
+          <!-- Share Paper Link Button inside Panel -->
+          <div class="pt-3 border-t border-slate-100">
+            <button type="button" onclick="openShareModal()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-share-nodes"></i>
+              <span>Share Paper Link</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Interactive Question Builder -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">
+              <i class="fa-solid fa-plus"></i>
+            </span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-800" id="form-mode-title">Add New Question</h2>
+              <p class="text-[11px] text-slate-500">Choose a section & fill question details</p>
+            </div>
+          </div>
+          <button type="button" id="cancel-edit-btn" onclick="resetQuestionForm()" class="hidden text-xs font-medium text-rose-600 hover:underline">Cancel Edit</button>
+        </div>
+
+        <!-- Section Tabs -->
+        <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50/50 text-xs font-semibold">
+          <button type="button" onclick="selectBuilderTab('mcq')" id="btab-mcq" class="py-2.5 text-indigo-700 bg-white border-b-2 border-indigo-600 transition">Sec A: MCQs</button>
+          <button type="button" onclick="selectBuilderTab('short')" id="btab-short" class="py-2.5 text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition">Sec B: Short</button>
+          <button type="button" onclick="selectBuilderTab('long')" id="btab-long" class="py-2.5 text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition">Sec C: Long</button>
+        </div>
+
+        <!-- Question Form -->
+        <form id="question-form" onsubmit="handleQuestionSubmit(event)" class="p-4 sm:p-5 space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Question Statement</label>
+            <textarea id="q-text" rows="2" required placeholder="Type your question here..." class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-y"></textarea>
+          </div>
+
+          <!-- MCQ Specific Fields -->
+          <div id="mcq-fields" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">A</span>
+                <input type="text" id="q-opt-a" placeholder="Option A" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">B</span>
+                <input type="text" id="q-opt-b" placeholder="Option B" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">C</span>
+                <input type="text" id="q-opt-c" placeholder="Option C" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-md bg-slate-100 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">D</span>
+                <input type="text" id="q-opt-d" placeholder="Option D" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <label class="text-xs font-semibold text-slate-600">Correct Answer (for Answer Key):</label>
+              <select id="q-answer" class="px-3 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 outline-none font-semibold text-indigo-700">
+                <option value="A">Option A</option>
+                <option value="B">Option B</option>
+                <option value="C">Option C</option>
+                <option value="D">Option D</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Long Question Sub-parts -->
+          <div id="long-fields" class="hidden space-y-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Optional Sub-parts (a / b)</p>
+            <input type="text" id="q-sub-a" placeholder="Part (a) e.g., Define algorithm and explain its characteristics." class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+            <input type="text" id="q-sub-b" placeholder="Part (b) e.g., Draw a flowchart to find the largest of three numbers." class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-slate-600">Marks:</label>
+              <input type="number" id="q-marks" value="1" min="0.5" step="0.5" required class="w-20 px-2.5 py-1.5 text-sm font-semibold rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <button type="submit" id="q-submit-btn" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+              <i class="fa-solid fa-plus"></i> Add Question
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Card 3: Section Attempt Rules & Question List -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold">
+              <i class="fa-solid fa-list-check"></i>
+            </span>
+            <h2 class="text-sm font-bold text-slate-800">Added Questions (<span id="total-q-count">0</span>)</h2>
+          </div>
+          <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100">
+            Total: <span id="badge-total-marks">0</span> Marks
+          </span>
+        </div>
+
+        <div class="p-4 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-slate-600">Sec B Attempt:</span>
+              <div class="flex items-center gap-1">
+                <input type="number" id="rule-short-attempt" min="0" placeholder="All" oninput="renderPaper()" class="w-14 px-2 py-1 rounded border border-slate-300 bg-white text-center font-semibold">
+                <span class="text-slate-400">out of <span id="count-short">0</span></span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-slate-600">Sec C Attempt:</span>
+              <div class="flex items-center gap-1">
+                <input type="number" id="rule-long-attempt" min="0" placeholder="All" oninput="renderPaper()" class="w-14 px-2 py-1 rounded border border-slate-300 bg-white text-center font-semibold">
+                <span class="text-slate-400">out of <span id="count-long">0</span></span>
+              </div>
+            </div>
+          </div>
+
+          <div id="questions-list-container" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <footer class="text-center py-3 text-xs text-slate-500 space-y-1.5">
+        <p>Created by <span class="font-semibold text-slate-700">Qutab Sher</span> | Smart Paper Maker</p>
+        <p class="flex items-center justify-center gap-3">
+          <button type="button" onclick="openPaymentModal()" class="text-amber-600 hover:underline font-semibold"><i class="fa-solid fa-wallet mr-1"></i>Plans & Payment</button>
+          <span class="text-slate-300">|</span>
+          <button type="button" onclick="openAdminModal('password')" class="text-indigo-600 hover:underline font-semibold"><i class="fa-solid fa-shield-halved mr-1"></i>Owner Settings</button>
+        </p>
+      </footer>
+    </section>
+
+    <!-- RIGHT PANE: Live A4 Paper Preview -->
+    <section id="preview-pane" class="hidden lg:block flex-1 bg-slate-200/80 lg:h-[calc(100vh-68px)] lg:overflow-y-auto p-4 sm:p-6 xl:p-8">
+      <div class="preview-scale-wrapper">
+        <article id="a4-sheet" class="a4-paper density-normal rounded-sm"></article>
+        <article id="a4-answer-key" class="a4-paper density-normal rounded-sm page-break hidden"></article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Sample Pack Selection Modal -->
+  <div id="sample-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i>
+          <h3 class="font-bold text-slate-800">Load Sample Question Paper</h3>
+        </div>
+        <button type="button" onclick="closeSampleModal()" class="text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-xs text-slate-500 mb-2">Choose a subject pack to immediately populate the editor and preview a formatted A4 exam paper.</p>
+        <button type="button" onclick="loadSamplePack('cs')" class="w-full p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition flex items-center justify-between text-left group">
+          <div>
+            <p class="font-bold text-sm text-slate-800 group-hover:text-indigo-700">Computer Science (Class 10)</p>
+            <p class="text-xs text-slate-500">5 MCQs, 4 Short Questions, 2 Long Questions</p>
+          </div>
+          <i class="fa-solid fa-laptop-code text-xl text-indigo-500"></i>
+        </button>
+        <button type="button" onclick="loadSamplePack('chem')" class="w-full p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition flex items-center justify-between text-left group">
+          <div>
+            <p class="font-bold text-sm text-slate-800 group-hover:text-emerald-700">Chemistry (Class 9)</p>
+            <p class="text-xs text-slate-500">5 MCQs, 4 Short Questions, 2 Long Questions</p>
+          </div>
+          <i class="fa-solid fa-flask text-xl text-emerald-500"></i>
+        </button>
+        <button type="button" onclick="loadSamplePack('sci')" class="w-full p-3.5 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/50 transition flex items-center justify-between text-left group">
+          <div>
+            <p class="font-bold text-sm text-slate-800 group-hover:text-sky-700">General Science (Class 8)</p>
+            <p class="text-xs text-slate-500">5 MCQs, 4 Short Questions, 2 Long Questions</p>
+          </div>
+          <i class="fa-solid fa-atom text-xl text-sky-500"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clear All Confirmation Modal (No browser confirm/alert) -->
+  <div id="clear-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full border border-slate-200 p-6 text-center space-y-4">
+      <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <div>
+        <h3 class="font-bold text-slate-800 text-base">Clear All Questions?</h3>
+        <p class="text-xs text-slate-500 mt-1">This will remove all MCQs, Short, and Long questions from the current paper.</p>
+      </div>
+      <div class="flex items-center justify-center gap-2.5 pt-1">
+        <button type="button" onclick="closeClearModal()" class="flex-1 py-2 px-4 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition">Cancel</button>
+        <button type="button" onclick="clearAllQuestions()" class="flex-1 py-2 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Yes, Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Paper Link Modal -->
+  <div id="share-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-share-nodes"></i></span>
+          <div>
+            <h3 class="font-bold text-slate-800">Share Paper Link</h3>
+            <p class="text-[11px] text-slate-500">Anyone opening this link can view, edit & print this exact paper</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeShareModal()" class="text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Shareable URL</label>
+          <div class="flex items-center gap-2">
+            <input type="text" id="share-url-input" readonly class="flex-1 px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg text-slate-700 outline-none">
+            <button type="button" onclick="copyShareUrl()" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shrink-0 flex items-center gap-1.5">
+              <i class="fa-regular fa-copy"></i> Copy Link
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">All questions, header details, theme color & spacing are encoded safely in the link.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
+          <a id="whatsapp-share-btn" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+            <i class="fa-brands fa-whatsapp text-sm"></i> Share on WhatsApp
+          </a>
+          <button type="button" id="native-share-btn" onclick="triggerNativeShare()" class="hidden py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition items-center justify-center gap-1.5">
+            <i class="fa-solid fa-arrow-up-from-bracket"></i> More Options
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plans & Payment Details Modal (Public View) -->
+  <div id="payment-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-amber-50 to-orange-50 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-wallet"></i></span>
+          <div>
+            <h3 class="font-bold text-slate-800">Plans & Payment Details</h3>
+            <p class="text-[11px] text-slate-500">Pay via JazzCash, EasyPaisa, or Bank Transfer</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePaymentModal()" class="text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="payment-modal-body" class="p-5 space-y-3.5 overflow-y-auto"></div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button type="button" onclick="closePaymentModal(); openAdminModal('payment')" class="text-xs font-semibold text-indigo-600 hover:underline flex items-center gap-1">
+          <i class="fa-solid fa-pen-to-square"></i> Edit Payment Details (Owner)
+        </button>
+        <a id="payment-whatsapp-btn" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+          <i class="fa-brands fa-whatsapp text-sm"></i> Send Screenshot on WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin / Owner Settings Modal -->
+  <div id="admin-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-indigo-500/25 border border-indigo-400/40 text-indigo-300 flex items-center justify-center">
+            <i class="fa-solid fa-shield-halved"></i>
+          </span>
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Owner Settings — Qutab Sher</h3>
+            <p class="text-[11px] text-slate-300">Manage Admin Password & Payment Details</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="admin-status-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Unlocked</span>
+          <button type="button" onclick="closeAdminModal()" class="text-slate-300 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+      </div>
+
+      <!-- Locked Gate Screen -->
+      <div id="admin-lock-screen" class="hidden p-6 space-y-4 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-2xl border border-indigo-100">
+          <i class="fa-solid fa-lock"></i>
+        </div>
+        <div>
+          <h4 class="font-bold text-slate-800 text-base">Password Protected</h4>
+          <p class="text-xs text-slate-500 mt-1">Enter your Owner / Admin password to modify settings or payment details.</p>
+        </div>
+        <form onsubmit="handleAdminUnlock(event)" class="max-w-xs mx-auto space-y-3">
+          <input type="password" id="admin-unlock-input" required placeholder="Enter Admin Password" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-center">
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-unlock"></i> Unlock Settings
+          </button>
+        </form>
+      </div>
+
+      <!-- Unlocked Settings Content -->
+      <div id="admin-unlocked-content" class="flex flex-col flex-1 overflow-hidden">
+        <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-xs font-semibold shrink-0">
+          <button type="button" id="atab-password" onclick="switchAdminTab('password')" class="py-3 text-indigo-700 bg-white border-b-2 border-indigo-600 transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-key"></i> Admin Password
+          </button>
+          <button type="button" id="atab-payment" onclick="switchAdminTab('payment')" class="py-3 text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-wallet"></i> Payment Details
+          </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto flex-1 space-y-4">
+          <!-- Tab 1: Password Management -->
+          <div id="apanel-password" class="space-y-4">
+            <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div>
+                <p class="text-xs font-bold text-slate-800">Require Password to Edit / Unlock Admin Settings</p>
+                <p class="text-[11px] text-slate-500">Visitors can still view, print & share papers.</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0 ml-3">
+                <input type="checkbox" id="admin-require-lock-toggle" onchange="handleToggleRequirePassword()" class="sr-only peer">
+                <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+              </label>
+            </div>
+
+            <form onsubmit="handleChangePassword(event)" class="space-y-3 bg-white p-4 rounded-xl border border-slate-200">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Set / Change Admin Password</h4>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Current Password <span class="text-slate-400 font-normal">(leave blank if none set yet)</span></label>
+                <input type="password" id="pwd-current" placeholder="Enter current password" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">New Password</label>
+                  <input type="password" id="pwd-new" required minlength="4" placeholder="Min. 4 characters" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Confirm New Password</label>
+                  <input type="password" id="pwd-confirm" required minlength="4" placeholder="Repeat new password" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <button type="button" onclick="handleResetPassword()" class="text-xs font-semibold text-rose-600 hover:underline flex items-center gap-1">
+                  <i class="fa-solid fa-rotate-left"></i> Reset / Remove Password
+                </button>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-check"></i> Save New Password
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Tab 2: Payment Details Form -->
+          <div id="apanel-payment" class="hidden space-y-3">
+            <form onsubmit="handleSavePaymentDetails(event)" class="space-y-3.5">
+              <div class="p-3.5 rounded-xl bg-rose-50/60 border border-rose-200/80 space-y-2.5">
+                <p class="text-xs font-bold text-rose-800 flex items-center gap-1.5"><i class="fa-solid fa-mobile-screen-button"></i> JazzCash Details</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Account Name</label>
+                    <input type="text" id="pay-jc-name" placeholder="e.g., Qutab Sher" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-rose-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">JazzCash Number</label>
+                    <input type="text" id="pay-jc-num" placeholder="e.g., 0300-1234567" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-rose-500 outline-none">
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-2.5">
+                <p class="text-xs font-bold text-emerald-800 flex items-center gap-1.5"><i class="fa-solid fa-mobile-retro"></i> EasyPaisa Details</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Account Name</label>
+                    <input type="text" id="pay-ep-name" placeholder="e.g., Qutab Sher" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">EasyPaisa Number</label>
+                    <input type="text" id="pay-ep-num" placeholder="e.g., 0345-1234567" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-sky-50/60 border border-sky-200/80 space-y-2.5">
+                <p class="text-xs font-bold text-sky-800 flex items-center gap-1.5"><i class="fa-solid fa-building-columns"></i> Bank Transfer Details</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Bank Name</label>
+                    <input type="text" id="pay-bank-name" placeholder="e.g., Meezan Bank / HBL" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Account Title</label>
+                    <input type="text" id="pay-bank-title" placeholder="e.g., Qutab Sher" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Account Number / IBAN</label>
+                    <input type="text" id="pay-bank-iban" placeholder="e.g., PK00MEZN0000000000000000" class="w-full px-2.5 py-1.5 text-sm font-mono rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-sky-500 outline-none">
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Fee / Price Info (PKR)</label>
+                  <input type="text" id="pay-fee" placeholder="e.g., Rs. 500 / Full Access" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">WhatsApp Number (for Screenshots)</label>
+                  <input type="text" id="pay-whatsapp" placeholder="e.g., 923001234567" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Payment Instructions / Note</label>
+                <textarea id="pay-note" rows="2" placeholder="Send screenshot on WhatsApp after payment for activation." class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500 outline-none resize-y"></textarea>
+              </div>
+
+              <div class="flex justify-end pt-1">
+                <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                  <i class="fa-solid fa-floppy-disk"></i> Save Payment Details
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    // =========================================
+    // STATE & STORAGE KEYS
+    // =========================================
+    const STORAGE_KEY = 'smart_paper_maker_qutab_sher_draft_v1';
+    const ADMIN_PWD_KEY = 'spm_admin_password';
+    const ADMIN_LOCK_KEY = 'spm_admin_lock_enabled';
+    const PAYMENT_DETAILS_KEY = 'spm_payment_details';
+
+    const DEFAULT_PAYMENT_DETAILS = {
+      jcName: 'Qutab Sher',
+      jcNum: '0300-0000000',
+      epName: 'Qutab Sher',
+      epNum: '0345-0000000',
+      bankName: 'Meezan Bank',
+      bankTitle: 'Qutab Sher',
+      bankIban: 'PK00MEZN0000000000000000',
+      fee: 'Rs. 500 — Full Access & Custom Paper Service',
+      whatsapp: '923000000000',
+      note: 'Send payment screenshot on WhatsApp after transfer for instant activation.'
+    };
+
+    const state = {
+      activeTab: 'mcq',
+      editingId: null,
+      customLogoDataUrl: null,
+      themeColor: '#1e3a8a',
+      density: 'normal',
+      questions: [],
+      adminSessionUnlocked: false
+    };
+
+    // Sample Question Packs
+    const SAMPLE_PACKS = {
+      cs: {
+        header: {
+          institution: 'Govt. Associate College for Women, Noorpur Thal',
+          department: 'Higher Education Department, Punjab',
+          exam: 'Mid Term Examination 2027',
+          className: 'Class 10 (Science)',
+          subject: 'Computer Science',
+          time: '2 Hours 30 Minutes',
+          date: '15 January 2027',
+          shortAttempt: 3,
+          longAttempt: 1
+        },
+        questions: [
+          { id: 'cs1', type: 'mcq', text: 'Which of the following is a valid C language variable name?', options: { A: '2value', B: 'total_marks', C: 'float', D: 'my-var' }, answer: 'B', marks: 1 },
+          { id: 'cs2', type: 'mcq', text: 'The format specifier used for printing an integer in C is:', options: { A: '%f', B: '%c', C: '%d', D: '%s' }, answer: 'C', marks: 1 },
+          { id: 'cs3', type: 'mcq', text: 'Which loop is guaranteed to execute at least once?', options: { A: 'for loop', B: 'while loop', C: 'do-while loop', D: 'nested loop' }, answer: 'C', marks: 1 },
+          { id: 'cs4', type: 'mcq', text: 'An array index in C always starts from:', options: { A: '0', B: '1', C: '-1', D: 'Any number' }, answer: 'A', marks: 1 },
+          { id: 'cs5', type: 'mcq', text: 'Which operator is used for logical AND in C programming?', options: { A: '&', B: '&&', C: '||', D: '!' }, answer: 'B', marks: 1 },
+          { id: 'cs6', type: 'short', text: 'Differentiate between a compiler and an interpreter.', marks: 2 },
+          { id: 'cs7', type: 'short', text: 'What is a syntax error? Give one example in C language.', marks: 2 },
+          { id: 'cs8', type: 'short', text: 'Define a variable and write the rule for declaring it.', marks: 2 },
+          { id: 'cs9', type: 'short', text: 'What is the purpose of the printf() and scanf() functions?', marks: 2 },
+          { id: 'cs10', type: 'long', text: 'Explain conditional statements in C language.', subA: 'Describe the working of the if-else-if structure with syntax.', subB: 'Write a program to input a number and check whether it is even or odd.', marks: 8 },
+          { id: 'cs11', type: 'long', text: 'Explain loops and their importance in programming.', subA: 'Compare the for loop and while loop with flowcharts.', subB: 'Write a program to display the table of any number entered by the user.', marks: 8 }
+        ]
+      },
+      chem: {
+        header: {
+          institution: 'Govt. Associate College for Women, Noorpur Thal',
+          department: 'Higher Education Department, Punjab',
+          exam: 'Annual Examination 2027',
+          className: 'Class 9 (Science)',
+          subject: 'Chemistry',
+          time: '2 Hours',
+          date: '20 February 2027',
+          shortAttempt: 3,
+          longAttempt: 1
+        },
+        questions: [
+          { id: 'ch1', type: 'mcq', text: 'The atomic number of Carbon is:', options: { A: '6', B: '12', C: '14', D: '8' }, answer: 'A', marks: 1 },
+          { id: 'ch2', type: 'mcq', text: 'Which of the following is a chemical change?', options: { A: 'Melting of ice', B: 'Boiling of water', C: 'Rusting of iron', D: 'Dissolving salt' }, answer: 'C', marks: 1 },
+          { id: 'ch3', type: 'mcq', text: 'The number of moles in 18 grams of water (H2O) is:', options: { A: '0.5 mol', B: '1 mol', C: '2 mol', D: '18 mol' }, answer: 'B', marks: 1 },
+          { id: 'ch4', type: 'mcq', text: 'Isotopes differ in the number of:', options: { A: 'Protons', B: 'Electrons', C: 'Neutrons', D: 'Shells' }, answer: 'C', marks: 1 },
+          { id: 'ch5', type: 'mcq', text: 'Which bond is formed by the mutual sharing of electrons?', options: { A: 'Ionic bond', B: 'Covalent bond', C: 'Metallic bond', D: 'Hydrogen bond' }, answer: 'B', marks: 1 },
+          { id: 'ch6', type: 'short', text: 'Define empirical formula with two examples.', marks: 2 },
+          { id: 'ch7', type: 'short', text: 'State the Modern Periodic Law.', marks: 2 },
+          { id: 'ch8', type: 'short', text: 'What is electronegativity? How does it vary in a period?', marks: 2 },
+          { id: 'ch9', type: 'short', text: 'Differentiate between saturated and unsaturated solutions.', marks: 2 },
+          { id: 'ch10', type: 'long', text: 'Describe Rutherford’s Atomic Model.', subA: 'Write down the main observations and results of the gold foil experiment.', subB: 'List two major defects of Rutherford’s model.', marks: 8 },
+          { id: 'ch11', type: 'long', text: 'Explain the concept of chemical bonding.', subA: 'Define ionic bond and explain the formation of NaCl.', subB: 'Give three properties of covalent compounds.', marks: 8 }
+        ]
+      },
+      sci: {
+        header: {
+          institution: 'Govt. High School, Noorpur Thal',
+          department: 'School Education Department, Punjab',
+          exam: 'Monthly Test Series 2027',
+          className: 'Class 8',
+          subject: 'General Science',
+          time: '1 Hour 30 Minutes',
+          date: '10 March 2027',
+          shortAttempt: 3,
+          longAttempt: 1
+        },
+        questions: [
+          { id: 'sc1', type: 'mcq', text: 'The basic structural and functional unit of the nervous system is:', options: { A: 'Nephron', B: 'Neuron', C: 'Cell wall', D: 'Alveoli' }, answer: 'B', marks: 1 },
+          { id: 'sc2', type: 'mcq', text: 'Which gas is required for photosynthesis?', options: { A: 'Oxygen', B: 'Nitrogen', C: 'Carbon Dioxide', D: 'Hydrogen' }, answer: 'C', marks: 1 },
+          { id: 'sc3', type: 'mcq', text: 'The SI unit of Force is:', options: { A: 'Joule', B: 'Pascal', C: 'Newton', D: 'Watt' }, answer: 'C', marks: 1 },
+          { id: 'sc4', type: 'mcq', text: 'Which organelle is known as the powerhouse of the cell?', options: { A: 'Nucleus', B: 'Ribosome', C: 'Mitochondria', D: 'Vacuole' }, answer: 'C', marks: 1 },
+          { id: 'sc5', type: 'mcq', text: 'Acid turns blue litmus paper to:', options: { A: 'Green', B: 'Red', C: 'Yellow', D: 'White' }, answer: 'B', marks: 1 },
+          { id: 'sc6', type: 'short', text: 'Define force and write its formula.', marks: 2 },
+          { id: 'sc7', type: 'short', text: 'What is the difference between voluntary and involuntary actions?', marks: 2 },
+          { id: 'sc8', type: 'short', text: 'Name any two acids and two bases used in daily life.', marks: 2 },
+          { id: 'sc9', type: 'short', text: 'Why is the Ozone layer important for life on Earth?', marks: 2 },
+          { id: 'sc10', type: 'long', text: 'Explain the Human Nervous System.', subA: 'Describe the three main parts of the human brain.', subB: 'Draw a neat labeled diagram of a neuron.', marks: 8 },
+          { id: 'sc11', type: 'long', text: 'Discuss Acids, Bases, and Salts.', subA: 'Write down four general properties of acids.', subB: 'Explain the neutralization reaction with an example.', marks: 8 }
+        ]
+      }
+    };
+
+    // =========================================
+    // INITIALIZATION
+    // =========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateAdminStatusUI();
+      if (!loadFromShareUrl()) {
+        loadSamplePack('cs', true);
+      }
+    });
+
+    // =========================================
+    // UI HELPERS
+    // =========================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-exclamation',
+        info: 'fa-circle-info'
+      };
+      const toast = document.createElement('div');
+      toast.className = `toast-animate px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function copyTextToClipboard(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.setAttribute('readonly', '');
+      temp.style.position = 'fixed';
+      temp.style.left = '-9999px';
+      document.body.appendChild(temp);
+      temp.select();
+      let success = false;
+      try {
+        success = document.execCommand('copy');
+      } catch (err) {
+        success = false;
+      }
+      document.body.removeChild(temp);
+      return success;
+    }
+
+    function toggleAccordion(bodyId, chevronId) {
+      document.getElementById(bodyId).classList.toggle('hidden');
+      document.getElementById(chevronId).classList.toggle('rotate-180');
+    }
+
+    function switchMobileTab(tab) {
+      const editorPane = document.getElementById('editor-pane');
+      const previewPane = document.getElementById('preview-pane');
+      const editorBtn = document.getElementById('tab-editor-btn');
+      const previewBtn = document.getElementById('tab-preview-btn');
+      if (tab === 'editor') {
+        editorPane.classList.remove('hidden');
+        previewPane.classList.add('hidden');
+        editorBtn.className = 'flex-1 py-2.5 text-sm font-semibold text-indigo-300 border-b-2 border-indigo-400 flex items-center justify-center gap-2';
+        previewBtn.className = 'flex-1 py-2.5 text-sm font-medium text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-2';
+      } else {
+        editorPane.classList.add('hidden');
+        previewPane.classList.remove('hidden');
+        previewBtn.className = 'flex-1 py-2.5 text-sm font-semibold text-indigo-300 border-b-2 border-indigo-400 flex items-center justify-center gap-2';
+        editorBtn.className = 'flex-1 py-2.5 text-sm font-medium text-slate-400 border-b-2 border-transparent flex items-center justify-center gap-2';
+      }
+    }
+
+    // =========================================
+    // THEME COLOR & LOGO CONTROLS
+    // =========================================
+    function setThemeColor(hex, fromPicker = false) {
+      state.themeColor = hex;
+      if (!fromPicker) document.getElementById('cfg-theme-color').value = hex;
+      document.getElementById('theme-color-hex').textContent = hex;
+      document.querySelectorAll('.color-swatch').forEach(btn => {
+        if (btn.dataset.color.toLowerCase() === hex.toLowerCase()) {
+          btn.className = 'color-swatch w-7 h-7 rounded-full border-2 border-white ring-2 ring-indigo-500 shadow-sm transition hover:scale-110';
+        } else {
+          btn.className = 'color-swatch w-7 h-7 rounded-full border-2 border-white ring-1 ring-slate-300 shadow-sm transition hover:scale-110';
+        }
+      });
+      renderPaper();
+    }
+
+    function getHigherEdLogoSvg(color) {
+      return `
+        <svg viewBox="0 0 120 120" class="w-16 h-16 shrink-0" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Higher Education Emblem">
+          <circle cx="60" cy="60" r="56" fill="#ffffff" stroke="${color}" stroke-width="4"/>
+          <circle cx="60" cy="60" r="49" fill="none" stroke="${color}" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <path d="M35 76 C28 60, 32 42, 46 34 M85 76 C92 60, 88 42, 74 34" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M60 22 L88 35 L60 48 L32 35 Z" fill="${color}"/>
+          <path d="M42 41 V52 C42 56, 78 56, 78 52 V41" fill="${color}" opacity="0.9"/>
+          <line x1="88" y1="35" x2="88" y2="54" stroke="${color}" stroke-width="2.5"/>
+          <circle cx="88" cy="56" r="2.5" fill="${color}"/>
+          <path d="M38 66 Q49 62 60 68 Q71 62 82 66 V84 Q71 80 60 86 Q49 80 38 84 Z" fill="${color}" opacity="0.14" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>
+          <line x1="60" y1="68" x2="60" y2="86" stroke="${color}" stroke-width="2"/>
+          <text x="60" y="101" text-anchor="middle" font-family="Arial, sans-serif" font-size="8.5" font-weight="bold" fill="${color}" letter-spacing="0.6">HIGHER EDUCATION</text>
+        </svg>
+      `;
+    }
+
+    function handleLogoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        state.customLogoDataUrl = e.target.result;
+        document.getElementById('remove-logo-btn').classList.remove('hidden');
+        document.getElementById('cfg-show-crest').checked = true;
+        renderPaper();
+        showToast('Custom logo uploaded!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeCustomLogo() {
+      state.customLogoDataUrl = null;
+      document.getElementById('cfg-logo-upload').value = '';
+      document.getElementById('remove-logo-btn').classList.add('hidden');
+      renderPaper();
+      showToast('Reset to default Higher Education logo', 'info');
+    }
+
+    function setDensity(density) {
+      state.density = density;
+      document.querySelectorAll('.density-btn').forEach(btn => {
+        btn.className = btn.dataset.density === density
+          ? 'density-btn px-2.5 py-1 text-xs font-semibold rounded-md bg-white text-indigo-700 shadow-sm'
+          : 'density-btn px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900';
+      });
+      document.getElementById('a4-sheet').className = `a4-paper density-${density} rounded-sm`;
+      const keySheet = document.getElementById('a4-answer-key');
+      keySheet.classList.remove('density-compact', 'density-normal', 'density-spacious');
+      keySheet.classList.add(`density-${density}`);
+    }
+
+    function toggleAutoMarks() {
+      const auto = document.getElementById('cfg-auto-marks').checked;
+      const input = document.getElementById('cfg-marks');
+      input.disabled = auto;
+      input.classList.toggle('bg-slate-100', auto);
+      renderPaper();
+    }
+
+    // =========================================
+    // ADMIN PASSWORD MANAGEMENT
+    // =========================================
+    function getStoredPassword() {
+      return localStorage.getItem(ADMIN_PWD_KEY) || '';
+    }
+
+    function isPasswordLockEnabled() {
+      return localStorage.getItem(ADMIN_LOCK_KEY) === 'true' && getStoredPassword().length > 0;
+    }
+
+    function updateAdminStatusUI() {
+      const locked = isPasswordLockEnabled();
+      const badge = document.getElementById('admin-status-badge');
+      const toggle = document.getElementById('admin-require-lock-toggle');
+      const icon = document.getElementById('admin-toolbar-icon');
+      if (toggle) toggle.checked = locked;
+      if (badge) {
+        if (locked && !state.adminSessionUnlocked) {
+          badge.textContent = 'Protected (Locked)';
+          badge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30';
+        } else if (locked && state.adminSessionUnlocked) {
+          badge.textContent = 'Protected (Unlocked)';
+          badge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+        } else {
+          badge.textContent = 'Unlocked';
+          badge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-500/30 text-slate-200 border border-slate-400/30';
+        }
+      }
+      if (icon) icon.className = locked ? 'fa-solid fa-lock' : 'fa-solid fa-shield-halved';
+    }
+
+    function openAdminModal(initialTab = 'password') {
+      updateAdminStatusUI();
+      populatePaymentForm();
+      const modal = document.getElementById('admin-modal');
+      const lockScreen = document.getElementById('admin-lock-screen');
+      const unlockedContent = document.getElementById('admin-unlocked-content');
+      if (isPasswordLockEnabled() && !state.adminSessionUnlocked) {
+        lockScreen.classList.remove('hidden');
+        unlockedContent.classList.add('hidden');
+        document.getElementById('admin-unlock-input').value = '';
+      } else {
+        lockScreen.classList.add('hidden');
+        unlockedContent.classList.remove('hidden');
+        switchAdminTab(initialTab);
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-modal').classList.add('hidden');
+      document.getElementById('admin-modal').classList.remove('flex');
+    }
+
+    function switchAdminTab(tab) {
+      const isPwd = tab === 'password';
+      document.getElementById('apanel-password').classList.toggle('hidden', !isPwd);
+      document.getElementById('apanel-payment').classList.toggle('hidden', isPwd);
+      document.getElementById('atab-password').className = isPwd
+        ? 'py-3 text-indigo-700 bg-white border-b-2 border-indigo-600 transition flex items-center justify-center gap-1.5'
+        : 'py-3 text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition flex items-center justify-center gap-1.5';
+      document.getElementById('atab-payment').className = !isPwd
+        ? 'py-3 text-indigo-700 bg-white border-b-2 border-indigo-600 transition flex items-center justify-center gap-1.5'
+        : 'py-3 text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition flex items-center justify-center gap-1.5';
+    }
+
+    function handleAdminUnlock(e) {
+      e.preventDefault();
+      if (document.getElementById('admin-unlock-input').value === getStoredPassword()) {
+        state.adminSessionUnlocked = true;
+        updateAdminStatusUI();
+        document.getElementById('admin-lock-screen').classList.add('hidden');
+        document.getElementById('admin-unlocked-content').classList.remove('hidden');
+        switchAdminTab('password');
+        showToast('Admin settings unlocked!');
+      } else {
+        showToast('Incorrect password. Please try again.', 'error');
+      }
+    }
+
+    function handleToggleRequirePassword() {
+      const toggle = document.getElementById('admin-require-lock-toggle');
+      if (toggle.checked && !getStoredPassword()) {
+        toggle.checked = false;
+        showToast('Please set a New Password first.', 'info');
+        return;
+      }
+      localStorage.setItem(ADMIN_LOCK_KEY, toggle.checked ? 'true' : 'false');
+      updateAdminStatusUI();
+      showToast(toggle.checked ? 'Password protection enabled!' : 'Password protection disabled.', 'info');
+    }
+
+    function handleChangePassword(e) {
+      e.preventDefault();
+      const currentStored = getStoredPassword();
+      const currentInput = document.getElementById('pwd-current').value;
+      const newPwd = document.getElementById('pwd-new').value;
+      const confirmPwd = document.getElementById('pwd-confirm').value;
+
+      if (currentStored && currentInput !== currentStored) {
+        showToast('Current password is incorrect!', 'error');
+        return;
+      }
+      if (newPwd.length < 4) {
+        showToast('New password must be at least 4 characters.', 'error');
+        return;
+      }
+      if (newPwd !== confirmPwd) {
+        showToast('New password and confirmation do not match!', 'error');
+        return;
+      }
+      localStorage.setItem(ADMIN_PWD_KEY, newPwd);
+      localStorage.setItem(ADMIN_LOCK_KEY, 'true');
+      state.adminSessionUnlocked = true;
+      document.getElementById('pwd-current').value = '';
+      document.getElementById('pwd-new').value = '';
+      document.getElementById('pwd-confirm').value = '';
+      updateAdminStatusUI();
+      showToast('Admin password saved & protection enabled!');
+    }
+
+    function handleResetPassword() {
+      localStorage.removeItem(ADMIN_PWD_KEY);
+      localStorage.setItem(ADMIN_LOCK_KEY, 'false');
+      state.adminSessionUnlocked = false;
+      document.getElementById('pwd-current').value = '';
+      document.getElementById('pwd-new').value = '';
+      document.getElementById('pwd-confirm').value = '';
+      updateAdminStatusUI();
+      showToast('Admin password reset.', 'info');
+    }
+
+    // =========================================
+    // PAYMENT DETAILS MANAGEMENT
+    // =========================================
+    function getPaymentDetails() {
+      try {
+        const raw = localStorage.getItem(PAYMENT_DETAILS_KEY);
+        return raw ? { ...DEFAULT_PAYMENT_DETAILS, ...JSON.parse(raw) } : { ...DEFAULT_PAYMENT_DETAILS };
+      } catch (e) {
+        return { ...DEFAULT_PAYMENT_DETAILS };
+      }
+    }
+
+    function populatePaymentForm() {
+      const p = getPaymentDetails();
+      document.getElementById('pay-jc-name').value = p.jcName || '';
+      document.getElementById('pay-jc-num').value = p.jcNum || '';
+      document.getElementById('pay-ep-name').value = p.epName || '';
+      document.getElementById('pay-ep-num').value = p.epNum || '';
+      document.getElementById('pay-bank-name').value = p.bankName || '';
+      document.getElementById('pay-bank-title').value = p.bankTitle || '';
+      document.getElementById('pay-bank-iban').value = p.bankIban || '';
+      document.getElementById('pay-fee').value = p.fee || '';
+      document.getElementById('pay-whatsapp').value = p.whatsapp || '';
+      document.getElementById('pay-note').value = p.note || '';
+    }
+
+    function handleSavePaymentDetails(e) {
+      e.preventDefault();
+      const details = {
+        jcName: document.getElementById('pay-jc-name').value.trim(),
+        jcNum: document.getElementById('pay-jc-num').value.trim(),
+        epName: document.getElementById('pay-ep-name').value.trim(),
+        epNum: document.getElementById('pay-ep-num').value.trim(),
+        bankName: document.getElementById('pay-bank-name').value.trim(),
+        bankTitle: document.getElementById('pay-bank-title').value.trim(),
+        bankIban: document.getElementById('pay-bank-iban').value.trim(),
+        fee: document.getElementById('pay-fee').value.trim(),
+        whatsapp: document.getElementById('pay-whatsapp').value.trim(),
+        note: document.getElementById('pay-note').value.trim()
+      };
+      localStorage.setItem(PAYMENT_DETAILS_KEY, JSON.stringify(details));
+      showToast('Payment details saved successfully!');
+    }
+
+    function copyPaymentField(value, label) {
+      if (!value) {
+        showToast(`No ${label} set`, 'info');
+        return;
+      }
+      if (copyTextToClipboard(value)) {
+        showToast(`${label} copied: ${value}`);
+      } else {
+        showToast(`Failed to copy ${label}`, 'error');
+      }
+    }
+
+    function openPaymentModal() {
+      const p = getPaymentDetails();
+      document.getElementById('payment-modal-body').innerHTML = `
+        ${p.fee ? `
+          <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Plan / Fee</p>
+              <p class="text-sm font-bold text-slate-900 mt-0.5">${escapeHtml(p.fee)}</p>
+            </div>
+            <i class="fa-solid fa-crown text-amber-500 text-xl"></i>
+          </div>
+        ` : ''}
+        <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-rose-700"><i class="fa-solid fa-mobile-screen-button mr-1"></i>JazzCash</p>
+            <p class="text-xs text-slate-600">${escapeHtml(p.jcName)}</p>
+            <p class="text-sm font-bold font-mono text-slate-900 mt-0.5 break-all">${escapeHtml(p.jcNum)}</p>
+          </div>
+          <button type="button" onclick="copyPaymentField('${escapeHtml(p.jcNum)}', 'JazzCash Number')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition shrink-0 flex items-center gap-1">
+            <i class="fa-regular fa-copy"></i> Copy
+          </button>
+        </div>
+        <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-emerald-700"><i class="fa-solid fa-mobile-retro mr-1"></i>EasyPaisa</p>
+            <p class="text-xs text-slate-600">${escapeHtml(p.epName)}</p>
+            <p class="text-sm font-bold font-mono text-slate-900 mt-0.5 break-all">${escapeHtml(p.epNum)}</p>
+          </div>
+          <button type="button" onclick="copyPaymentField('${escapeHtml(p.epNum)}', 'EasyPaisa Number')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shrink-0 flex items-center gap-1">
+            <i class="fa-regular fa-copy"></i> Copy
+          </button>
+        </div>
+        <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-sky-700"><i class="fa-solid fa-building-columns mr-1"></i>${escapeHtml(p.bankName || 'Bank Transfer')}</p>
+            <p class="text-xs text-slate-600">Title: ${escapeHtml(p.bankTitle)}</p>
+            <p class="text-xs sm:text-sm font-bold font-mono text-slate-900 mt-0.5 break-all">${escapeHtml(p.bankIban)}</p>
+          </div>
+          <button type="button" onclick="copyPaymentField('${escapeHtml(p.bankIban)}', 'Bank IBAN / Account')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition shrink-0 flex items-center gap-1">
+            <i class="fa-regular fa-copy"></i> Copy
+          </button>
+        </div>
+        ${p.note ? `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-start gap-2">
+            <i class="fa-solid fa-circle-info text-indigo-500 mt-0.5"></i>
+            <p>${escapeHtml(p.note)}</p>
+          </div>
+        ` : ''}
+      `;
+      const cleanWa = (p.whatsapp || '').replace(/[^0-9]/g, '');
+      const waMsg = encodeURIComponent(`Assalam-o-Alaikum Qutab Sher! I have made the payment for Smart Paper Maker (${p.fee || 'Full Access'}). Please find my payment screenshot attached for activation.`);
+      document.getElementById('payment-whatsapp-btn').href = cleanWa ? `https://wa.me/${cleanWa}?text=${waMsg}` : `https://wa.me/?text=${waMsg}`;
+      document.getElementById('payment-modal').classList.remove('hidden');
+      document.getElementById('payment-modal').classList.add('flex');
+    }
+
+    function closePaymentModal() {
+      document.getElementById('payment-modal').classList.add('hidden');
+      document.getElementById('payment-modal').classList.remove('flex');
+    }
+
+    // =========================================
+    // SHARE PAPER LINK (UTF-8 Base64 URL Hash)
+    // =========================================
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function base64ToUtf8(base64Url) {
+      let base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+      while (base64.length % 4) base64 += '=';
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function buildSharePayload() {
+      const g = (id) => document.getElementById(id)?.value || '';
+      const c = (id) => document.getElementById(id)?.checked || false;
+      return {
+        h: {
+          institution: g('cfg-institution'),
+          department: g('cfg-department'),
+          exam: g('cfg-exam'),
+          className: g('cfg-class'),
+          subject: g('cfg-subject'),
+          time: g('cfg-time'),
+          date: g('cfg-date'),
+          autoMarks: c('cfg-auto-marks'),
+          manualMarks: g('cfg-marks'),
+          showStudentFields: c('cfg-show-student-fields'),
+          showCrest: c('cfg-show-crest'),
+          showAnswerKey: c('cfg-show-answer-key'),
+          shortAttempt: g('rule-short-attempt'),
+          longAttempt: g('rule-long-attempt')
+        },
+        tc: state.themeColor,
+        d: state.density,
+        q: state.questions
+      };
+    }
+
+    function generateShareUrl() {
+      const encoded = utf8ToBase64(JSON.stringify(buildSharePayload()));
+      const baseUrl = window.location.href.split('#')[0].split('?')[0];
+      return `${baseUrl}#paper=${encoded}`;
+    }
+
+    function openShareModal() {
+      try {
+        const url = generateShareUrl();
+        document.getElementById('share-url-input').value = url;
+        const subject = document.getElementById('cfg-subject').value.trim() || 'Question Paper';
+        const institution = document.getElementById('cfg-institution').value.trim() || 'Smart Paper Maker';
+        const waText = encodeURIComponent(`Check out this ${subject} question paper created with Smart Paper Maker (${institution}):
+${url}`);
+        document.getElementById('whatsapp-share-btn').href = `https://wa.me/?text=${waText}`;
+        const nativeBtn = document.getElementById('native-share-btn');
+        if (navigator.share) {
+          nativeBtn.classList.remove('hidden');
+          nativeBtn.classList.add('flex');
+        } else {
+          nativeBtn.classList.add('hidden');
+          nativeBtn.classList.remove('flex');
+        }
+        document.getElementById('share-modal').classList.remove('hidden');
+        document.getElementById('share-modal').classList.add('flex');
+        if (copyTextToClipboard(url)) showToast('Shareable link copied to clipboard!');
+      } catch (err) {
+        showToast('Could not generate share link', 'error');
+      }
+    }
+
+    function closeShareModal() {
+      document.getElementById('share-modal').classList.add('hidden');
+      document.getElementById('share-modal').classList.remove('flex');
+    }
+
+    function copyShareUrl() {
+      const input = document.getElementById('share-url-input');
+      if (copyTextToClipboard(input.value)) {
+        input.select();
+        showToast('Shareable link copied to clipboard!');
+      } else {
+        showToast('Please copy the link manually', 'info');
+      }
+    }
+
+    function triggerNativeShare() {
+      const url = document.getElementById('share-url-input').value;
+      const subject = document.getElementById('cfg-subject').value.trim() || 'Question Paper';
+      if (navigator.share) {
+        navigator.share({ title: `Smart Paper Maker — ${subject}`, text: `Open this ${subject} question paper:`, url }).catch(() => {});
+      }
+    }
+
+    function dismissSharedBanner() {
+      document.getElementById('shared-paper-banner').classList.add('hidden');
+    }
+
+    function loadFromShareUrl() {
+      try {
+        let encoded = null;
+        if (window.location.hash && window.location.hash.includes('paper=')) {
+          encoded = new URLSearchParams(window.location.hash.slice(1)).get('paper');
+        } else if (window.location.search && window.location.search.includes('paper=')) {
+          encoded = new URLSearchParams(window.location.search).get('paper');
+        }
+        if (!encoded) return false;
+        const data = JSON.parse(base64ToUtf8(encoded));
+        if (!data || typeof data !== 'object') return false;
+        const h = data.h || {};
+        const sv = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.value = val; };
+        const sc = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.checked = Boolean(val); };
+        sv('cfg-institution', h.institution || '');
+        sv('cfg-department', h.department || 'Higher Education Department, Punjab');
+        sv('cfg-exam', h.exam || '');
+        sv('cfg-class', h.className || '');
+        sv('cfg-subject', h.subject || '');
+        sv('cfg-time', h.time || '');
+        sv('cfg-date', h.date || '');
+        sc('cfg-auto-marks', h.autoMarks !== false);
+        sv('cfg-marks', h.manualMarks || 0);
+        sc('cfg-show-student-fields', h.showStudentFields !== false);
+        sc('cfg-show-crest', h.showCrest !== false);
+        sc('cfg-show-answer-key', Boolean(h.showAnswerKey));
+        sv('rule-short-attempt', h.shortAttempt || '');
+        sv('rule-long-attempt', h.longAttempt || '');
+        state.questions = Array.isArray(data.q) ? data.q : [];
+        if (data.tc) setThemeColor(data.tc);
+        setDensity(data.d || 'normal');
+        toggleAutoMarks();
+        renderQuestionList();
+        renderPaper();
+        document.getElementById('shared-paper-banner').classList.remove('hidden');
+        showToast('Loaded shared paper!', 'info');
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    // =========================================
+    // QUESTION CRUD & BUILDER
+    // =========================================
+    function selectBuilderTab(tab) {
+      state.activeTab = tab;
+      ['mcq', 'short', 'long'].forEach(t => {
+        document.getElementById(`btab-${t}`).className = t === tab
+          ? 'py-2.5 text-indigo-700 bg-white border-b-2 border-indigo-600 transition'
+          : 'py-2.5 text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition';
+      });
+      document.getElementById('mcq-fields').classList.toggle('hidden', tab !== 'mcq');
+      document.getElementById('long-fields').classList.toggle('hidden', tab !== 'long');
+      if (!state.editingId) {
+        const marksInput = document.getElementById('q-marks');
+        marksInput.value = tab === 'mcq' ? 1 : tab === 'short' ? 2 : 8;
+      }
+    }
+
+    function handleQuestionSubmit(e) {
+      e.preventDefault();
+      const text = document.getElementById('q-text').value.trim();
+      const marks = parseFloat(document.getElementById('q-marks').value) || 1;
+      if (!text) return;
+
+      const questionObj = {
+        id: state.editingId || 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type: state.activeTab,
+        text,
+        marks
+      };
+
+      if (state.activeTab === 'mcq') {
+        questionObj.options = {
+          A: document.getElementById('q-opt-a').value.trim() || 'Option A',
+          B: document.getElementById('q-opt-b').value.trim() || 'Option B',
+          C: document.getElementById('q-opt-c').value.trim() || 'Option C',
+          D: document.getElementById('q-opt-d').value.trim() || 'Option D',
+        };
+        questionObj.answer = document.getElementById('q-answer').value;
+      } else if (state.activeTab === 'long') {
+        questionObj.subA = document.getElementById('q-sub-a').value.trim();
+        questionObj.subB = document.getElementById('q-sub-b').value.trim();
+      }
+
+      if (state.editingId) {
+        const idx = state.questions.findIndex(q => q.id === state.editingId);
+        if (idx !== -1) state.questions[idx] = questionObj;
+        showToast('Question updated successfully');
+      } else {
+        state.questions.push(questionObj);
+        showToast('Question added to paper');
+      }
+
+      resetQuestionForm();
+      renderQuestionList();
+      renderPaper();
+    }
+
+    function editQuestion(id) {
+      const q = state.questions.find(item => item.id === id);
+      if (!q) return;
+      state.editingId = id;
+      selectBuilderTab(q.type);
+      document.getElementById('q-text').value = q.text;
+      document.getElementById('q-marks').value = q.marks;
+      if (q.type === 'mcq' && q.options) {
+        document.getElementById('q-opt-a').value = q.options.A || '';
+        document.getElementById('q-opt-b').value = q.options.B || '';
+        document.getElementById('q-opt-c').value = q.options.C || '';
+        document.getElementById('q-opt-d').value = q.options.D || '';
+        document.getElementById('q-answer').value = q.answer || 'A';
+      } else if (q.type === 'long') {
+        document.getElementById('q-sub-a').value = q.subA || '';
+        document.getElementById('q-sub-b').value = q.subB || '';
+      }
+      document.getElementById('form-mode-title').textContent = 'Edit Question';
+      document.getElementById('q-submit-btn').innerHTML = '<i class="fa-solid fa-check"></i> Update Question';
+      document.getElementById('cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('q-text').focus();
+    }
+
+    function deleteQuestion(id) {
+      state.questions = state.questions.filter(q => q.id !== id);
+      if (state.editingId === id) resetQuestionForm();
+      renderQuestionList();
+      renderPaper();
+      showToast('Question deleted', 'info');
+    }
+
+    function moveQuestion(id, direction) {
+      const q = state.questions.find(item => item.id === id);
+      if (!q) return;
+      const sameTypeIndices = state.questions.map((item, idx) => (item.type === q.type ? idx : -1)).filter(idx => idx !== -1);
+      const currentPos = sameTypeIndices.indexOf(state.questions.indexOf(q));
+      const targetPos = currentPos + direction;
+      if (targetPos < 0 || targetPos >= sameTypeIndices.length) return;
+      const idxA = sameTypeIndices[currentPos];
+      const idxB = sameTypeIndices[targetPos];
+      [state.questions[idxA], state.questions[idxB]] = [state.questions[idxB], state.questions[idxA]];
+      renderQuestionList();
+      renderPaper();
+    }
+
+    function resetQuestionForm() {
+      state.editingId = null;
+      document.getElementById('question-form').reset();
+      document.getElementById('form-mode-title').textContent = 'Add New Question';
+      document.getElementById('q-submit-btn').innerHTML = '<i class="fa-solid fa-plus"></i> Add Question';
+      document.getElementById('cancel-edit-btn').classList.add('hidden');
+      selectBuilderTab(state.activeTab);
+    }
+
+    // =========================================
+    // MODALS, SAMPLE PACKS & DRAFTS
+    // =========================================
+    function openSampleModal() {
+      document.getElementById('sample-modal').classList.remove('hidden');
+      document.getElementById('sample-modal').classList.add('flex');
+    }
+    function closeSampleModal() {
+      document.getElementById('sample-modal').classList.add('hidden');
+      document.getElementById('sample-modal').classList.remove('flex');
+    }
+    function confirmClearAll() {
+      document.getElementById('clear-modal').classList.remove('hidden');
+      document.getElementById('clear-modal').classList.add('flex');
+    }
+    function closeClearModal() {
+      document.getElementById('clear-modal').classList.add('hidden');
+      document.getElementById('clear-modal').classList.remove('flex');
+    }
+
+    function loadSamplePack(key, silent = false) {
+      const pack = SAMPLE_PACKS[key];
+      if (!pack) return;
+      document.getElementById('cfg-institution').value = pack.header.institution;
+      document.getElementById('cfg-department').value = pack.header.department;
+      document.getElementById('cfg-exam').value = pack.header.exam;
+      document.getElementById('cfg-class').value = pack.header.className;
+      document.getElementById('cfg-subject').value = pack.header.subject;
+      document.getElementById('cfg-time').value = pack.header.time;
+      document.getElementById('cfg-date').value = pack.header.date;
+      document.getElementById('rule-short-attempt').value = pack.header.shortAttempt;
+      document.getElementById('rule-long-attempt').value = pack.header.longAttempt;
+      state.questions = JSON.parse(JSON.stringify(pack.questions));
+      closeSampleModal();
+      renderQuestionList();
+      renderPaper();
+      if (!silent) showToast(`Loaded ${pack.header.subject} sample paper!`);
+    }
+
+    function clearAllQuestions() {
+      state.questions = [];
+      resetQuestionForm();
+      closeClearModal();
+      renderQuestionList();
+      renderPaper();
+      showToast('All questions cleared', 'info');
+    }
+
+    function saveDraft() {
+      try {
+        const draft = {
+          header: {
+            institution: document.getElementById('cfg-institution').value,
+            department: document.getElementById('cfg-department').value,
+            exam: document.getElementById('cfg-exam').value,
+            className: document.getElementById('cfg-class').value,
+            subject: document.getElementById('cfg-subject').value,
+            time: document.getElementById('cfg-time').value,
+            date: document.getElementById('cfg-date').value,
+            autoMarks: document.getElementById('cfg-auto-marks').checked,
+            manualMarks: document.getElementById('cfg-marks').value,
+            showStudentFields: document.getElementById('cfg-show-student-fields').checked,
+            showCrest: document.getElementById('cfg-show-crest').checked,
+            showAnswerKey: document.getElementById('cfg-show-answer-key').checked,
+            shortAttempt: document.getElementById('rule-short-attempt').value,
+            longAttempt: document.getElementById('rule-long-attempt').value,
+          },
+          themeColor: state.themeColor,
+          density: state.density,
+          customLogoDataUrl: state.customLogoDataUrl,
+          questions: state.questions
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+        showToast('Draft saved to browser storage!');
+      } catch (err) {
+        showToast('Failed to save draft', 'error');
+      }
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          showToast('No saved draft found', 'info');
+          return;
+        }
+        const draft = JSON.parse(raw);
+        const h = draft.header || {};
+        document.getElementById('cfg-institution').value = h.institution || '';
+        document.getElementById('cfg-department').value = h.department || 'Higher Education Department, Punjab';
+        document.getElementById('cfg-exam').value = h.exam || '';
+        document.getElementById('cfg-class').value = h.className || '';
+        document.getElementById('cfg-subject').value = h.subject || '';
+        document.getElementById('cfg-time').value = h.time || '';
+        document.getElementById('cfg-date').value = h.date || '';
+        document.getElementById('cfg-auto-marks').checked = h.autoMarks !== false;
+        document.getElementById('cfg-marks').value = h.manualMarks || 0;
+        document.getElementById('cfg-show-student-fields').checked = h.showStudentFields !== false;
+        document.getElementById('cfg-show-crest').checked = h.showCrest !== false;
+        document.getElementById('cfg-show-answer-key').checked = Boolean(h.showAnswerKey);
+        document.getElementById('rule-short-attempt').value = h.shortAttempt || '';
+        document.getElementById('rule-long-attempt').value = h.longAttempt || '';
+        state.customLogoDataUrl = draft.customLogoDataUrl || null;
+        document.getElementById('remove-logo-btn').classList.toggle('hidden', !state.customLogoDataUrl);
+        state.questions = Array.isArray(draft.questions) ? draft.questions : [];
+        if (draft.themeColor) setThemeColor(draft.themeColor);
+        setDensity(draft.density || 'normal');
+        toggleAutoMarks();
+        renderQuestionList();
+        renderPaper();
+        showToast('Draft loaded successfully!');
+      } catch (err) {
+        showToast('Error loading draft', 'error');
+      }
+    }
+
+    // =========================================
+    // RENDERING: QUESTION LIST & A4 PREVIEW
+    // =========================================
+    function renderQuestionList() {
+      const container = document.getElementById('questions-list-container');
+      const mcqs = state.questions.filter(q => q.type === 'mcq');
+      const shorts = state.questions.filter(q => q.type === 'short');
+      const longs = state.questions.filter(q => q.type === 'long');
+
+      document.getElementById('total-q-count').textContent = state.questions.length;
+      document.getElementById('count-short').textContent = shorts.length;
+      document.getElementById('count-long').textContent = longs.length;
+
+      if (state.questions.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 px-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-400">
+            <i class="fa-regular fa-file-lines text-2xl mb-2"></i>
+            <p class="text-xs font-medium">No questions added yet. Add one above or click <span class="font-semibold text-indigo-600 cursor-pointer" onclick="openSampleModal()">Sample Paper</span>.</p>
+          </div>`;
+        return;
+      }
+
+      const renderGroup = (title, items, badgeColor) => {
+        if (items.length === 0) return '';
+        return `
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+              <span>${title}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] ${badgeColor}">${items.length}</span>
+            </h4>
+            ${items.map((q, idx) => `
+              <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white transition flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs text-slate-800 font-medium leading-snug">
+                    <span class="font-bold text-indigo-600 mr-1">${idx + 1}.</span>${escapeHtml(q.text)}
+                  </p>
+                  <div class="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-slate-500">
+                    <span class="font-semibold text-slate-700 bg-slate-200/70 px-1.5 py-0.5 rounded">${q.marks} mark${q.marks > 1 ? 's' : ''}</span>
+                    ${q.type === 'mcq' ? `<span class="text-emerald-700 font-semibold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Ans: ${q.answer}</span>` : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="moveQuestion('${q.id}', -1)" class="w-6 h-6 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-700 text-[10px]" title="Move Up"><i class="fa-solid fa-arrow-up"></i></button>
+                  <button type="button" onclick="moveQuestion('${q.id}', 1)" class="w-6 h-6 rounded hover:bg-slate-200 text-slate-400 hover:text-slate-700 text-[10px]" title="Move Down"><i class="fa-solid fa-arrow-down"></i></button>
+                  <button type="button" onclick="editQuestion('${q.id}')" class="w-6 h-6 rounded hover:bg-indigo-100 text-indigo-500 hover:text-indigo-700 text-[10px]" title="Edit"><i class="fa-solid fa-pen"></i></button>
+                  <button type="button" onclick="deleteQuestion('${q.id}')" class="w-6 h-6 rounded hover:bg-rose-100 text-rose-400 hover:text-rose-600 text-[10px]" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </div>
+            `).join('')}
+          </div>`;
+      };
+
+      container.innerHTML =
+        renderGroup('Section A — MCQs', mcqs, 'bg-indigo-100 text-indigo-700') +
+        renderGroup('Section B — Short Questions', shorts, 'bg-sky-100 text-sky-700') +
+        renderGroup('Section C — Long Questions', longs, 'bg-amber-100 text-amber-700');
+    }
+
+    function renderPaper() {
+      const institution = document.getElementById('cfg-institution').value.trim() || 'Institution Name';
+      const department = document.getElementById('cfg-department').value.trim();
+      const exam = document.getElementById('cfg-exam').value.trim();
+      const className = document.getElementById('cfg-class').value.trim();
+      const subject = document.getElementById('cfg-subject').value.trim();
+      const time = document.getElementById('cfg-time').value.trim();
+      const date = document.getElementById('cfg-date').value.trim();
+      const showStudentFields = document.getElementById('cfg-show-student-fields').checked;
+      const showCrest = document.getElementById('cfg-show-crest').checked;
+      const showAnswerKey = document.getElementById('cfg-show-answer-key').checked;
+      const autoMarks = document.getElementById('cfg-auto-marks').checked;
+      const themeColor = state.themeColor || '#1e3a8a';
+
+      const mcqs = state.questions.filter(q => q.type === 'mcq');
+      const shorts = state.questions.filter(q => q.type === 'short');
+      const longs = state.questions.filter(q => q.type === 'long');
+
+      const shortAttemptVal = parseInt(document.getElementById('rule-short-attempt').value, 10);
+      const longAttemptVal = parseInt(document.getElementById('rule-long-attempt').value, 10);
+
+      const effectiveShortCount = (!isNaN(shortAttemptVal) && shortAttemptVal > 0 && shortAttemptVal < shorts.length) ? shortAttemptVal : shorts.length;
+      const effectiveLongCount = (!isNaN(longAttemptVal) && longAttemptVal > 0 && longAttemptVal < longs.length) ? longAttemptVal : longs.length;
+
+      const mcqMarksTotal = mcqs.reduce((sum, q) => sum + Number(q.marks || 0), 0);
+      const shortMarksTotal = shorts.slice(0, effectiveShortCount).reduce((sum, q) => sum + Number(q.marks || 0), 0);
+      const longMarksTotal = longs.slice(0, effectiveLongCount).reduce((sum, q) => sum + Number(q.marks || 0), 0);
+      const computedTotal = mcqMarksTotal + shortMarksTotal + longMarksTotal;
+
+      const totalMarksInput = document.getElementById('cfg-marks');
+      if (autoMarks) totalMarksInput.value = computedTotal;
+      const displayTotalMarks = autoMarks ? computedTotal : (totalMarksInput.value || 0);
+      document.getElementById('badge-total-marks').textContent = displayTotalMarks;
+
+      let crestHtml = '';
+      if (showCrest) {
+        crestHtml = state.customLogoDataUrl
+          ? `<img src="${state.customLogoDataUrl}" alt="Institution Logo" class="w-16 h-16 object-contain shrink-0 bg-white rounded-full p-1 shadow-sm border border-white/60">`
+          : `<div class="bg-white rounded-full p-0.5 shadow-sm shrink-0">${getHigherEdLogoSvg(themeColor)}</div>`;
+      }
+
+      let secAHtml = '';
+      if (mcqs.length > 0) {
+        secAHtml = `
+          <section class="mt-4">
+            <div class="flex items-baseline justify-between border-b-2 pb-0.5 mb-2.5" style="border-color: ${themeColor};">
+              <h3 class="font-bold uppercase tracking-wide text-[1.05em]" style="color: ${themeColor};">Section A — Objective (MCQs)</h3>
+              <span class="font-bold text-[0.9em] px-2 py-0.5 rounded text-white" style="background-color: ${themeColor};">${mcqMarksTotal} Marks</span>
+            </div>
+            <p class="italic text-[0.9em] mb-2">Note: Choose the correct option for each question. Cutting or overwriting is not allowed.</p>
+            <div class="space-y-2.5">
+              ${mcqs.map((q, i) => `
+                <div class="question-item">
+                  <div class="flex justify-between gap-3">
+                    <p><strong>${i + 1}.</strong> ${escapeHtml(q.text)}</p>
+                    <span class="font-semibold shrink-0 text-[0.9em]">(${q.marks})</span>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-0.5 mt-1 pl-5 text-[0.95em]">
+                    <div><strong>(A)</strong> ${escapeHtml(q.options?.A || '')}</div>
+                    <div><strong>(B)</strong> ${escapeHtml(q.options?.B || '')}</div>
+                    <div><strong>(C)</strong> ${escapeHtml(q.options?.C || '')}</div>
+                    <div><strong>(D)</strong> ${escapeHtml(q.options?.D || '')}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>`;
+      }
+
+      let secBHtml = '';
+      if (shorts.length > 0) {
+        const shortNote = effectiveShortCount < shorts.length
+          ? `Note: Attempt any <strong>${effectiveShortCount}</strong> out of <strong>${shorts.length}</strong> short questions.`
+          : `Note: Attempt all short questions.`;
+        secBHtml = `
+          <section class="mt-5">
+            <div class="flex items-baseline justify-between border-b-2 pb-0.5 mb-2" style="border-color: ${themeColor};">
+              <h3 class="font-bold uppercase tracking-wide text-[1.05em]" style="color: ${themeColor};">Section B — Short Questions</h3>
+              <span class="font-bold text-[0.9em] px-2 py-0.5 rounded text-white" style="background-color: ${themeColor};">${shortMarksTotal} Marks</span>
+            </div>
+            <p class="italic text-[0.9em] mb-2">${shortNote}</p>
+            <div class="space-y-2">
+              ${shorts.map((q, i) => `
+                <div class="question-item flex justify-between gap-4">
+                  <p><strong>Q.${i + 1}</strong> ${escapeHtml(q.text)}</p>
+                  <span class="font-semibold shrink-0 text-[0.9em]">(${q.marks})</span>
+                </div>
+              `).join('')}
+            </div>
+          </section>`;
+      }
+
+      let secCHtml = '';
+      if (longs.length > 0) {
+        const longNote = effectiveLongCount < longs.length
+          ? `Note: Attempt any <strong>${effectiveLongCount}</strong> out of <strong>${longs.length}</strong> long questions.`
+          : `Note: Attempt all long questions.`;
+        secCHtml = `
+          <section class="mt-5">
+            <div class="flex items-baseline justify-between border-b-2 pb-0.5 mb-2" style="border-color: ${themeColor};">
+              <h3 class="font-bold uppercase tracking-wide text-[1.05em]" style="color: ${themeColor};">Section C — Long Questions</h3>
+              <span class="font-bold text-[0.9em] px-2 py-0.5 rounded text-white" style="background-color: ${themeColor};">${longMarksTotal} Marks</span>
+            </div>
+            <p class="italic text-[0.9em] mb-2">${longNote}</p>
+            <div class="space-y-3">
+              ${longs.map((q, i) => `
+                <div class="question-item">
+                  <div class="flex justify-between gap-4">
+                    <p><strong>Q.${i + 1}</strong> ${escapeHtml(q.text)}</p>
+                    <span class="font-semibold shrink-0 text-[0.9em]">(${q.marks})</span>
+                  </div>
+                  ${(q.subA || q.subB) ? `
+                    <div class="pl-7 mt-1 space-y-1 text-[0.95em]">
+                      ${q.subA ? `<p><strong>(a)</strong> ${escapeHtml(q.subA)}</p>` : ''}
+                      ${q.subB ? `<p><strong>(b)</strong> ${escapeHtml(q.subB)}</p>` : ''}
+                    </div>
+                  ` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </section>`;
+      }
+
+      const emptyStateHtml = state.questions.length === 0
+        ? `<div class="text-center py-16 text-slate-400 italic border border-dashed border-slate-300 rounded mt-6">Your exam paper is currently empty. Add questions from the editor panel on the left.</div>`
+        : '';
+
+      document.getElementById('a4-sheet').innerHTML = `
+        <header class="rounded-md overflow-hidden border-2 mb-4" style="border-color: ${themeColor};">
+          <div class="px-5 py-4 text-white flex items-center justify-center gap-4 text-center" style="background-color: ${themeColor};">
+            ${crestHtml}
+            <div>
+              ${department ? `<p class="text-[0.82em] uppercase tracking-widest opacity-90 font-semibold">${escapeHtml(department)}</p>` : ''}
+              <h1 class="text-[1.4em] font-bold uppercase tracking-wide leading-tight mt-0.5">${escapeHtml(institution)}</h1>
+              ${exam ? `<p class="text-[1em] font-medium mt-1 opacity-95">${escapeHtml(exam)}</p>` : ''}
+            </div>
+          </div>
+
+          <div class="px-4 py-2.5 bg-slate-50 grid grid-cols-2 gap-x-6 gap-y-1 text-[0.95em] border-t" style="border-color: ${themeColor};">
+            <div><strong style="color: ${themeColor};">Class / Program:</strong> ${escapeHtml(className)}</div>
+            <div class="text-right"><strong style="color: ${themeColor};">Time Allowed:</strong> ${escapeHtml(time)}</div>
+            <div><strong style="color: ${themeColor};">Subject:</strong> ${escapeHtml(subject)}</div>
+            <div class="text-right"><strong style="color: ${themeColor};">Total Marks:</strong> ${displayTotalMarks}</div>
+            ${date ? `<div class="col-span-2 text-center text-[0.9em] text-slate-700 pt-0.5"><strong style="color: ${themeColor};">Date:</strong> ${escapeHtml(date)}</div>` : ''}
+          </div>
+
+          ${showStudentFields ? `
+            <div class="px-4 py-2 bg-white flex flex-wrap items-center justify-between gap-3 border-t border-dashed text-[0.92em]" style="border-color: ${themeColor};">
+              <div class="flex-1 min-w-[160px]"><strong style="color: ${themeColor};">Name:</strong> <span class="inline-block border-b border-slate-700 w-36 sm:w-44 ml-1">&nbsp;</span></div>
+              <div><strong style="color: ${themeColor};">Roll No:</strong> <span class="inline-block border-b border-slate-700 w-20 ml-1">&nbsp;</span></div>
+              <div><strong style="color: ${themeColor};">Section:</strong> <span class="inline-block border-b border-slate-700 w-16 ml-1">&nbsp;</span></div>
+            </div>
+          ` : ''}
+        </header>
+
+        <main>
+          ${secAHtml}
+          ${secBHtml}
+          ${secCHtml}
+          ${emptyStateHtml}
+        </main>
+
+        <footer class="mt-8 pt-2 border-t border-slate-300 text-center text-[0.8em] text-slate-500">
+          *** Best of Luck *** &nbsp;|&nbsp; Smart Paper Maker &mdash; Created by Qutab Sher
+        </footer>
+      `;
+
+      const keySheet = document.getElementById('a4-answer-key');
+      if (showAnswerKey && mcqs.length > 0) {
+        keySheet.classList.remove('hidden');
+        keySheet.innerHTML = `
+          <header class="rounded-md overflow-hidden border-2 mb-6" style="border-color: ${themeColor};">
+            <div class="px-5 py-4 text-white flex items-center justify-center gap-4 text-center" style="background-color: ${themeColor};">
+              ${crestHtml}
+              <div>
+                ${department ? `<p class="text-[0.8em] uppercase tracking-widest opacity-90">${escapeHtml(department)}</p>` : ''}
+                <h2 class="text-[1.3em] font-bold uppercase tracking-wide">${escapeHtml(institution)}</h2>
+                <p class="text-[1.05em] font-semibold mt-1 bg-white/15 inline-block px-3 py-0.5 rounded">ANSWER KEY — SECTION A (MCQs)</p>
+              </div>
+            </div>
+            <div class="px-4 py-2 bg-slate-50 text-center text-[0.9em]">
+              <strong>${escapeHtml(subject)}</strong> &nbsp;|&nbsp; ${escapeHtml(className)} &nbsp;|&nbsp; ${escapeHtml(exam)}
+            </div>
+          </header>
+
+          <div class="mt-6">
+            <table class="w-full border-collapse border border-slate-800 text-center">
+              <thead>
+                <tr class="text-white" style="background-color: ${themeColor};">
+                  <th class="border border-slate-800 py-2 px-3 w-20">Q. No.</th>
+                  <th class="border border-slate-800 py-2 px-3 w-24">Correct Option</th>
+                  <th class="border border-slate-800 py-2 px-3 text-left">Answer Text</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${mcqs.map((q, i) => `
+                  <tr>
+                    <td class="border border-slate-800 py-1.5 px-3 font-bold">${i + 1}</td>
+                    <td class="border border-slate-800 py-1.5 px-3 font-bold text-lg">${q.answer}</td>
+                    <td class="border border-slate-800 py-1.5 px-3 text-left">${escapeHtml(q.options?.[q.answer] || '')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <footer class="mt-10 pt-2 border-t border-slate-300 text-center text-[0.8em] text-slate-500">
+            Generated by Smart Paper Maker — Created by Qutab Sher
+          </footer>
+        `;
+      } else {
+        keySheet.classList.add('hidden');
+      }
+    }
+  </script>
+</body>
+</html>
